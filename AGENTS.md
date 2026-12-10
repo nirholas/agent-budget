@@ -12,6 +12,7 @@ AgentBudget is a Uniswap v4 hook (Solidity 0.8.26, Foundry, EVM `cancun`). It cl
 - `src/base/`: `ForgeHook` (OpenZeppelin `BaseHook` plus metadata) and `ForgeMetadata` (`hookName`, `hookVersion`, `specURI`, `hookTags`).
 - `src/libraries/Chains.sol`: v4 `PoolManager` address per chain id.
 - `test/AgentBudgetHook.t.sol`: unit and fuzz tests against a real `PoolManager`. `test/utils/ForgeTest.sol` is the shared harness.
+- `test/AgentBudgetHook.invariant.t.sol`: stateful invariant suite. Three delegations, swaps in both directions (exact in and out), replays, forged signatures, expiry, revocation and epoch rollovers; checks recorded spend against what swaps actually paid, the caps, `remainingBudget`, nonces and every verdict.
 - `script/Deploy.s.sol`: mines a CREATE2 salt and deploys.
 - `hook.json`: generated manifest (permissions, errors, deployments). `specURI()` points at its published copy.
 - `web/`: static site. `web/src/index.html` is the source, `web/build.mjs` writes `web/dist` (gitignored).
@@ -22,7 +23,7 @@ AgentBudget is a Uniswap v4 hook (Solidity 0.8.26, Foundry, EVM `cancun`). It cl
 ```bash
 git clone --recurse-submodules https://github.com/nirholas/agent-budget
 forge build
-forge test            # 14 tests, fuzz runs 512 by default
+forge test            # 14 tests (fuzz runs 512) plus the 6-invariant stateful suite
 node web/build.mjs    # builds web/dist, no npm install needed
 ```
 

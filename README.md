@@ -107,7 +107,7 @@ Any chain with a Uniswap v4 `PoolManager`. [`src/libraries/Chains.sol`](src/libr
 
 ### Is it audited?
 
-No third party has reviewed it. It is built on OpenZeppelin's `BaseHook` and tested against a real `PoolManager` (unit tests for budgets, epochs, revocation, replay and forged caps, plus a fuzz test), which is not an audit.
+No third party has reviewed it. It is built on OpenZeppelin's `BaseHook` and tested against a real `PoolManager` (unit tests for budgets, epochs, revocation, replay and forged caps, a fuzz test, and a stateful invariant suite in `test/AgentBudgetHook.invariant.t.sol` that checks recorded spend against what every landed swap paid, across epochs, replays, forged signatures, expiry and revocation), which is not an audit.
 
 ## What it reverts with
 
