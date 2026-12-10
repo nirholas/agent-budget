@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentBudget: A spending limit the venue itself enforces: an autonomous agent may swap on this pool only within a budget its principal signed, and the pool refuses the swap that would exceed it</title>
-<meta name="description" content="A spending limit the venue itself enforces: an autonomous agent may swap on this pool only within a budget its principal signed, and the pool refuses the swap that would exceed it.">
+<title>AgentBudget: Uniswap v4 hook that caps what an AI agent can swap</title>
+<meta name="description" content="AgentBudget is a Uniswap v4 hook that enforces a signed spending budget on a pool: an agent may swap only within the cap its principal signed, and swaps over it revert. No smart account needed, unaudited.">
 <link rel="canonical" href="https://agent-budget.pages.dev/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#07080b">
@@ -12,20 +12,20 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AgentBudget">
 <meta property="og:title" content="AgentBudget">
-<meta property="og:description" content="A spending limit the venue itself enforces: an autonomous agent may swap on this pool only within a budget its principal signed, and the pool refuses the swap that would exceed it.">
+<meta property="og:description" content="AgentBudget is a Uniswap v4 hook that enforces a signed spending budget on a pool: an agent may swap only within the cap its principal signed, and swaps over it revert. No smart account needed, unaudited.">
 <meta property="og:url" content="https://agent-budget.pages.dev/">
 <meta property="og:image" content="https://agent-budget.pages.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AgentBudget">
-<meta name="twitter:description" content="A spending limit the venue itself enforces: an autonomous agent may swap on this pool only within a budget its principal signed, and the pool refuses the swap that would exceed it.">
+<meta name="twitter:description" content="AgentBudget is a Uniswap v4 hook that enforces a signed spending budget on a pool: an agent may swap only within the cap its principal signed, and swaps over it revert. No smart account needed, unaudited.">
 <meta name="twitter:image" content="https://agent-budget.pages.dev/og.png">
 
 <link rel="stylesheet" href="/assets/site.css">
 <link rel="alternate" type="text/plain" title="For language models" href="/llms.txt">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"AgentBudget","description":"A spending limit the venue itself enforces: an autonomous agent may swap on this pool only within a budget its principal signed, and the pool refuses the swap that would exceed it.","url":"https://agent-budget.pages.dev","codeRepository":"https://github.com/nirholas/agent-budget","programmingLanguage":"Solidity","runtimePlatform":"Ethereum Virtual Machine","license":"https://www.apache.org/licenses/LICENSE-2.0","keywords":"agent, delegation, spending-limit, eip712, no-admin","isPartOf":{"@type":"WebSite","name":"HookForge","url":"https://hookforge.pages.dev"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"AgentBudget","description":"AgentBudget is a Uniswap v4 hook that enforces a signed spending budget on a pool: an agent may swap only within the cap its principal signed, and swaps over it revert. No smart account needed, unaudited.","url":"https://agent-budget.pages.dev","codeRepository":"https://github.com/nirholas/agent-budget","programmingLanguage":"Solidity","runtimePlatform":"Ethereum Virtual Machine","license":"https://www.apache.org/licenses/LICENSE-2.0","keywords":"agent, delegation, spending-limit, eip712, no-admin","isPartOf":{"@type":"WebSite","name":"HookForge","url":"https://hookforge.pages.dev"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -83,28 +83,20 @@
     <div class="callout callout--warn"><h3>Where it does not help</h3><p>The cap binds this pool only. An agent holding an unbounded ERC-20 approval can spend the same funds on any venue that does not enforce the delegation, so this raises the cost of a compromised agent rather than bounding it absolutely. It also requires the caller to pass hookData, so an aggregator that strips it will simply be unable to trade the pool.</p></div>
 
     <h2 id="using">Using it</h2>
+    <p>Deploy the hook with the chain's v4 <code>PoolManager</code> as its only constructor argument. There is no <code>configure</code> step: limits live in each signed delegation.</p>
     <p>
-      Uniswap v4 removed <code>hookData</code> from <code>initialize</code>, so per-pool parameters arrive out of band.
-      Fix them for a pool key whose pool does not exist yet, then initialize. Nobody can change them afterwards,
-      including you.
+      Initialize an ordinary pool with the hook address. From then on every swap on the pool must carry
+      <code>hookData</code>: the principal's signed <code>Delegation</code> (agent, pool id, per-epoch caps in each
+      currency, epoch length, expiry, salt), the principal's signature, and the agent's signed
+      <code>SwapAuthorization</code> (delegation hash, nonce, deadline) with its signature. A swap without it reverts.
     </p>
-    <pre><code>poolManager.initialize(key, startingSqrtPriceX96);</code></pre>
-    
+    <pre><code>poolManager.initialize(key, startingSqrtPriceX96);
 
-    <h3>Parameters</h3>
-    <p>This hook takes no per-pool configuration.</p>
-
-    <h3>From TypeScript</h3>
-    <pre><code>npm i @hookforge/sdk
-
-import {getHook, hookAddress, poolKeyFor} from "@hookforge/sdk";
-
-const hook = getHook("agent-budget");
-const key  = poolKeyFor({
-  hook: hookAddress("agent-budget", 8453),   // Base
-  currencyA: USDC, currencyB: WETH,
-  tickSpacing: 60,
-});</code></pre>
+bytes memory hookData = abi.encode(delegation, principalSig, authorization, agentSig);</code></pre>
+    <p>
+      The principal can revoke a delegation with <code>revoke</code>, permanently. The hook does not check who submits
+      the swap, only the two signatures, so keep signed bundles private and deadlines short.
+    </p>
 
     <h2>What it reverts with</h2>
     <table>
