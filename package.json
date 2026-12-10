@@ -2,7 +2,7 @@
   "name": "agent-budget",
   "version": "1.0.0",
   "private": true,
-  "description": "A spending limit the venue itself enforces: an autonomous agent may swap on this pool only within a budget its principal signed, and the pool refuses the swap that would exceed it.",
+  "description": "AgentBudget is a Uniswap v4 hook that enforces a signed spending budget on a pool: an agent may swap only within the cap its principal signed, and swaps over it revert. No smart account needed, unaudited.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -13,18 +13,22 @@
     "uniswap",
     "uniswap-v4",
     "uniswap-hooks",
-    "defi",
-    "amm",
     "solidity",
-    "agent",
-    "delegation",
+    "foundry",
+    "defi",
+    "ai-agents",
+    "agent-payments",
     "spending-limit",
-    "eip712",
-    "no-admin"
+    "eip-712",
+    "erc-1271",
+    "delegation"
   ],
   "scripts": {
     "build": "node web/build.mjs",
     "contracts:build": "forge build",
     "contracts:test": "forge test"
+  },
+  "bugs": {
+    "url": "https://github.com/nirholas/agent-budget/issues"
   }
 }
